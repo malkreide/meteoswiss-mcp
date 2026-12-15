@@ -47,7 +47,7 @@ dev = [
     # Pin: Ob gültiges YAML parst, ändert kein Minor-Update.
     "pyyaml>=6.0",
     "respx>=0.21.0",
-    "ruff==0.17.3",
+    "ruff==0.17.6",
 ]
 otel = [
     "opentelemetry-api>=1.27.0",
