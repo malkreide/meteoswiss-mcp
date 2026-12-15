@@ -473,16 +473,20 @@ Was daraus folgt:
   ein Release mit Tippfehler endet jetzt in einem roten Build statt in einem
   Entwurf, den man vor dem Klick korrigiert.
 - **Der UI-Weg verliert den Release-Text, den der Workflow baut.** Der Text von
-  v0.7.1 beginnt mit der Überschrift `## [0.7.1] - 2026-11-26`, die neben dem
-  Titel doppelt steht, und ihm fehlt die Fusszeile mit dem Verweis aufs
-  CHANGELOG. Das Ziel heisst `main` statt eines Commits: Der Tag entsteht auf
+  v0.7.1 begann mit der Überschrift `## [0.7.1] - 2026-11-26`, die neben dem
+  Titel doppelt stand, und ihm fehlte die Fusszeile mit dem Verweis aufs
+  CHANGELOG (am 15.12.2026 nachgezogen, siehe unten). Das Ziel heisst `main`
+  statt eines Commits: Der Tag entsteht auf
   dem, was im Moment des Klicks auf `main` liegt, nicht auf dem geprüften
   Merge-Commit. Am 26.11. war das noch derselbe; garantiert ist es nicht.
 - **Ob ein Release aus dem Workflow stammt, ist abzulesen, nicht zu erinnern.**
   Ein Lauf in der Liste von `draft-release.yml`, Autor `github-actions[bot]`,
   ein SHA als Ziel und ein Text ohne Überschrift — so sieht `swiss-environment-mcp`
-  `v0.7.0` aus (20.09.2026), die Positivkontrolle. `created_at` eines Release
-  taugt dafür nicht: GitHub gibt dort das Datum des Commits an, nicht das der
+  `v0.7.0` aus (20.09.2026), die Positivkontrolle. v0.7.1 hier zeigt das
+  Gegenteil: Autor `malkreide`, Ziel `main`. Die Überschrift vorn war bis zum
+  15.12.2026 ein drittes Merkmal; seit der Korrektur des Texts trägt nur noch
+  die Lauf-Liste, der Autor und das Ziel. `created_at` eines Release taugt
+  dafür nicht: GitHub gibt dort das Datum des Commits an, nicht das der
   Anlage.
 
 ```bash
@@ -496,6 +500,50 @@ Bei der Kontrolle nach v0.7.1 wurden nur die Ziele abgefragt — PyPI, Registry,
 Tag —, nicht der Weg; dass der Workflow gar nicht lief, fiel erst beim
 Schreiben dieses Abschnitts auf. Die zwei Abfragen oben gehören deshalb mit zur
 Nachkontrolle.
+
+**Ein Release-Text lässt sich nachträglich korrigieren, aber nicht vom
+Agenten.** Am 15.12.2026 bekamen v0.7.1 hier und v0.7.2 in
+`swiss-environment-mcp` den Text, den `draft-release.yml` gebaut hätte. Der
+Ablauf:
+
+1. **Den Text bauen wie der Workflow.** Den Abschnitt mit demselben `awk` aus
+   dem CHANGELOG auf `main` ziehen, dann eine Leerzeile, `---`, eine Leerzeile
+   und die Zeile «Vollständiges Änderungsprotokoll: [CHANGELOG.md](CHANGELOG.md)»
+   anhängen, genau wie der Schritt in `draft-release.yml`.
+2. **Gegen den Live-Text vergleichen, bevor man ihn ersetzt.** Bei v0.7.1 hier
+   ging es um mehr als die Form: Der Live-Text behauptete, v0.7.1 sei der
+   erste Release «über das neue `draft-release.yml`». Die Korrektur stand seit
+   #92 im CHANGELOG, aber nicht im Release. Bei `swiss-environment-mcp` v0.7.2
+   war der Abschnitt dagegen Zeile für Zeile gleich dem Live-Text ohne dessen
+   Überschrift; dort änderte sich nur die Form. Nur der Vergleich zeigt,
+   welcher der beiden Fälle vorliegt.
+3. **Ersetzen muss ein Mensch.** Ein `PATCH` auf den Release v0.7.1 aus der
+   Session kam am 14.12.2026 mit HTTP 403 zurück:
+
+   ```
+   Creating, editing, or deleting releases is not permitted for this session type.
+   ```
+
+   Der Verweis in der Antwort zeigt auf `docs.anthropic.com`; die Absage kommt
+   also vom Proxy, nicht von GitHub (die Kopfzeile `x-github-request-id` wurde
+   dabei nicht geprüft). Nicht umgehen. Gewirkt hat beim Menschen
+   `gh release edit v<version> -R <owner>/<repo> --notes-file <datei>`, mit
+   einer Datei, die auf **seinem** Rechner liegt; ein Pfad im Scratchpad der
+   Session existiert dort nicht. Zweimal scheiterte der Befehl genau daran
+   («The system cannot find the file specified»).
+4. **Die API ist die Quittung, nicht die Rückmeldung.** Hier hiess es zweimal
+   «Text eingefügt» (im Web-Editor), und die API meldete beide Male den alten
+   Text mit unverändertem `updated_at`. Warum, ist nicht geklärt. Erst
+   `gh release edit` kam an. Geprüft wird mit `-H "Cache-Control: no-cache"`,
+   an `updated_at` (nicht `created_at`), am neuen Satz und an der Fusszeile.
+
+Gemessen danach: v0.7.1 `updated_at` 2026-12-15, 04:29:14 UTC, der Text gleich
+der gebauten Datei bis auf eine Leerzeile am Ende, die `gh` anhängt; der Satz
+«Korrigiert am 26.11.2026» und die Fusszeile sind drin, die Überschrift ist
+weg. Der Tag blieb auf `8cf8a0e`. **Das Bearbeiten löst keinen Release aus:**
+`publish.yml` hört nur auf `release: types: [published]`, und der letzte Lauf
+blieb der vom 26.11.2026. Autor und Ziel ändern sich durch das Bearbeiten
+nicht; die Herkunft aus dem UI bleibt damit ablesbar.
 
 **Ein grüner Publish-Lauf ist kein Beleg.** In `swiss-environment-mcp` waren am
 22.11.2026 alle drei Jobs grün, und die Registry führte trotzdem die
