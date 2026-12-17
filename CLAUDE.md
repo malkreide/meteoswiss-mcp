@@ -545,6 +545,65 @@ weg. Der Tag blieb auf `8cf8a0e`. **Das Bearbeiten löst keinen Release aus:**
 blieb der vom 26.11.2026. Autor und Ziel ändern sich durch das Bearbeiten
 nicht; die Herkunft aus dem UI bleibt damit ablesbar.
 
+**Die älteren Releases, am 15.12.2026 durchgesehen.** Alle 10 Releases hier und
+die 12 von `swiss-environment-mcp` wurden gegen den `awk`-Auszug aus dem
+CHANGELOG auf `main`, gegen die Tags, gegen `pyproject.toml` am Tag und gegen
+die Uploads auf PyPI geprüft. Für dieses Repo:
+
+| Befund | Releases |
+|---|---|
+| stimmt | v0.7.1 |
+| nur Form: Überschrift vorn, keine Fusszeile, sonst Zeile für Zeile der CHANGELOG-Abschnitt | v0.7.0, v0.6.1, v0.6.0, v0.5.0, v0.4.0 |
+| offener Codeblock am Ende | v0.3.0 |
+| Inhalt falsch | v0.2.1: Ein Paket 0.2.1 gibt es nicht, der Release hat 0.2.0 veröffentlicht; der CHANGELOG-Link zeigte auf den Tag `v0.2.0`, dessen CHANGELOG noch keinen Abschnitt 0.2.0 hat; dazu ein offener Codeblock |
+| leer | v0.2.0, v0.1.0 |
+
+Die neun Korrekturen hier liefen am 17.12.2026 zwischen 05:18:14 und 05:18:21
+UTC, zusammen mit acht in `swiss-environment-mcp`: ein Skript des Menschen, das
+je Datei `gh release edit` aufruft. Gemessen danach wie oben: alle 17 Texte
+gleich den Dateien, Tags, Status, Autor und Ziel unverändert, kein neuer Lauf
+von `publish.yml`. Die Formfälle tragen jetzt den Workflow-Text. Handgeschriebene
+Texte aus der Zeit vor dem Workflow wurden nur so weit geändert, wie ein Fehler
+belegt war, und nicht durch den CHANGELOG-Abschnitt ersetzt: v0.2.1 bekam einen
+datierten Hinweis vorn, den richtigen Link und den schliessenden Codezaun,
+v0.3.0 nur den Zaun. Was dort nach der letzten Zeile hätte stehen sollen, ist
+nicht bekannt; ergänzt wurde nichts. v0.1.0 trägt jetzt den CHANGELOG-Abschnitt
+0.1.0, v0.2.0 eine Erklärung, was der Tag enthält; beide mit Vermerk, dass der
+Text bis dahin leer war. Die Vermerke in den Texten nennen den 15.12.2026, den
+Tag, an dem sie geschrieben wurden; auf GitHub stehen sie seit dem 17.12.
+
+Was dabei aufgefallen ist:
+
+- **Tag-Name und Paketversion sind zwei Dinge.** `v0.2.0` liegt auf einem Commit
+  mit `version = "0.1.0"`; der Release löste am 01.04.2026 «Publish to PyPI» aus,
+  und zwei Minuten danach kam 0.1.0 auf PyPI. Ebenso brachte `v0.2.1` das Paket
+  0.2.0. `v0.1.0` hatte noch gar keinen Workflow, auch keinen Publish-Workflow.
+  Dieselbe Klasse wie `V0.7.1` in `swiss-environment-mcp`; heute verhindert
+  `scripts/release_version.py` das. Belegt ist es nur über `pyproject.toml` am
+  Tag, die Lauf-Liste und die Upload-Zeit auf PyPI, nicht über den Tag-Namen.
+- **Texte aus dem Release-UI tragen CRLF-Zeilenenden**, der `awk`-Auszug nicht.
+  Vor dem Vergleich `tr -d '\r'`, sonst weicht jede Zeile ab.
+- **Eine Abweichung um genau die Fusszeile ist ein Fehler des Vergleichs.** Der
+  erste Durchlauf meldete bei v0.7.1 vier abweichende Zeilen: Das Abschneiden
+  der Fusszeile scheiterte an einer Leerzeile dahinter. Der Release war richtig.
+- **Ein Lauf in der Liste von `draft-release.yml` ist kein Beleg für einen
+  Release aus dem Workflow.** Hier hat der Workflow nie gelaufen. In
+  `swiss-environment-mcp` lief er am 28.07.2026 dreimal mit Erfolg, und der
+  Release desselben Tages stammt trotzdem aus dem UI. Die Lauf-Liste zählt nur
+  zusammen mit Autor und Ziel.
+- **Zu zwei Tags gibt es keinen Release:** `v0.3.2` und `v0.3.3`. Auf PyPI liegt
+  trotzdem 0.3.3. Die Tag-Liste und die Release-Liste sind zwei Abfragen:
+
+  ```bash
+  curl -sS "https://api.github.com/repos/<owner>/<repo>/tags?per_page=100" | jq -r '.[].name'
+  curl -sS "https://api.github.com/repos/<owner>/<repo>/releases?per_page=100" | jq -r '.[].tag_name'
+  ```
+
+- **Die Meldung «durch» ist keine Quittung, wie oben unter 4.** Eine Kontrolle
+  am 16.12.2026 um 08:24 UTC fand alle 17 Texte unverändert, mit frischer
+  Antwort. Die `updated_at` der korrigierten Releases stammen alle vom 17.12.,
+  05:18 UTC.
+
 **Ein grüner Publish-Lauf ist kein Beleg.** In `swiss-environment-mcp` waren am
 22.11.2026 alle drei Jobs grün, und die Registry führte trotzdem die
 Vorversion. Nach jedem Release beide Ziele selbst abfragen:
