@@ -591,8 +591,10 @@ Was dabei aufgefallen ist:
   `swiss-environment-mcp` lief er am 28.07.2026 dreimal mit Erfolg, und der
   Release desselben Tages stammt trotzdem aus dem UI. Die Lauf-Liste zählt nur
   zusammen mit Autor und Ziel.
-- **Zu zwei Tags gibt es keinen Release:** `v0.3.2` und `v0.3.3`. Auf PyPI liegt
-  trotzdem 0.3.3. Die Tag-Liste und die Release-Liste sind zwei Abfragen:
+- **Zu zwei Tags gab es keinen Release:** `v0.3.2` und `v0.3.3`. Auf PyPI liegt
+  trotzdem 0.3.3. Für `v0.3.3` ist der Release am 18.12.2026 nachgereicht
+  (siehe unten). `v0.3.2` hat weiterhin keinen, denn zu ihm gibt es kein
+  Paket. Die Tag-Liste und die Release-Liste sind zwei Abfragen:
 
   ```bash
   curl -sS "https://api.github.com/repos/<owner>/<repo>/tags?per_page=100" | jq -r '.[].name'
@@ -603,6 +605,60 @@ Was dabei aufgefallen ist:
   am 16.12.2026 um 08:24 UTC fand alle 17 Texte unverändert, mit frischer
   Antwort. Die `updated_at` der korrigierten Releases stammen alle vom 17.12.,
   05:18 UTC.
+
+**Einen Release nachreichen heisst veröffentlichen, und das startet
+`publish.yml`.** Am 18.12.2026 bekamen `v0.3.3` hier und `v0.2.3` in
+`swiss-environment-mcp` ihren Release. Angelegt hat ihn der Mensch: Die Session
+bekommt für das Anlegen dieselbe 403-Absage wie für das Bearbeiten (oben
+unter 3). Die zwei Schalter dabei:
+
+```bash
+gh release create v<version> -R <owner>/<repo> --verify-tag --latest=false \
+  --title v<version> --notes-file <datei>
+```
+
+- **`--verify-tag`** bricht ab, wenn der Tag fehlt. Ohne den Schalter legt
+  `gh` einen neuen Tag auf dem Default-Branch an.
+- **`--latest=false`**, sonst wird der alte Release zu «Latest». Danach
+  gemessen: `releases/latest` blieb hier v0.7.1 und in `swiss-environment-mcp`
+  v0.7.2.
+
+Der Release löst `publish.yml` aus, und zwar **in der Fassung am Tag**. An
+beiden Tags hat der Workflow keine Tag-Prüfung und keinen Registry-Job, nur
+Build und PyPI. Der Upload kann nur scheitern, denn die Dateien liegen schon
+auf PyPI, und `skip-existing` ist nicht gesetzt.
+
+**Den Workflow kurz zu deaktivieren hat den Lauf nicht verhindert.** Das
+Skript rief je Repo `gh workflow disable publish.yml` auf, legte den Release an
+und rief gleich danach `gh workflow enable publish.yml` auf. Alle drei Schritte
+meldeten Erfolg. Trotzdem:
+
+| Repo | Release veröffentlicht (UTC) | Lauf angelegt (UTC) |
+|---|---|---|
+| `swiss-environment-mcp` | 07:53:36 | 07:53:38 |
+| `meteoswiss-mcp` | 07:53:38 | 07:53:40 |
+
+Wann genau das Deaktivieren und das Einschalten wirkten, ist nicht gemessen.
+Naheliegend ist, dass GitHub den Event erst nach dem Wiedereinschalten
+auswertete; belegt ist das nicht. Ob ein länger deaktivierter Workflow den Lauf
+verhindert, ist nicht ausprobiert.
+
+**Geschützt hat die Freigabe im Environment `pypi`.** Beide Läufe bauten grün
+und blieben am PyPI-Job stehen (`waiting`). Danach:
+
+- Hier brach der Agent den Lauf ab, mit
+  `POST repos/<owner>/<repo>/actions/runs/<id>/cancel`. Die Antwort war
+  `202 Accepted`, mit `x-github-request-id`; Lauf und Job stehen auf
+  `cancelled`.
+- In `swiss-environment-mcp` wurde der Job um 08:34 UTC mit dem Konto
+  `malkreide` freigegeben und scheiterte mit `400 File already exists`. Er
+  bleibt rot in der Lauf-Liste; auf PyPI blieben die zwei Dateien vom
+  07.06.2026. Abbrechen ging dort nicht mehr: Dieselbe Abfrage antwortete mit
+  `409 Cannot cancel a workflow run that is completed`.
+
+Nach einem Nachtrag also die Lauf-Liste von `publish.yml` ansehen und einen
+wartenden Lauf **abbrechen, nicht freigeben**. Ein freigegebener Lauf ändert
+nichts, hinterlässt aber einen roten Lauf, den nur Löschen entfernt.
 
 **Ein grüner Publish-Lauf ist kein Beleg.** In `swiss-environment-mcp` waren am
 22.11.2026 alle drei Jobs grün, und die Registry führte trotzdem die
