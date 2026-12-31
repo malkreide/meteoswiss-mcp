@@ -1632,32 +1632,60 @@ async def _fetch_stac_now_csv(client: httpx.AsyncClient, station: str) -> list[d
     return rows[-6:] if len(rows) >= 6 else rows  # letzte 6 Zeilen (= 1 Stunde)
 
 
-def _format_smn_rows(rows: list[dict[str, str]], station_info: dict[str, Any]) -> str:
-    """Formatiert SMN-CSV-Zeilen als Markdown-Tabelle."""
-    if not rows:
-        return "*Keine Daten verfügbar.*"
+def _smn_value(row: dict[str, str], code: str) -> str | None:
+    """Der Messwert eines Parameters, oder `None`, wenn die Quelle keinen führt."""
+    val = row.get(code)
+    return val if val and val not in ("-", "nan") else None
 
-    latest = rows[-1]
+
+def _smn_timestamp(row: dict[str, str]) -> str:
     # `reference_timestamp` ist die Spalte, die die OGD-CSV tatsächlich führt.
     # Die übrigen Namen bleiben als Fallback für abweichende Exporte stehen.
-    timestamp = (
-        latest.get("reference_timestamp")
-        or latest.get("time")
-        or latest.get("Date")
-        or latest.get("datum")
+    return (
+        row.get("reference_timestamp")
+        or row.get("time")
+        or row.get("Date")
+        or row.get("datum")
         or "–"
     )
 
+
+def _format_smn_rows(rows: list[dict[str, str]], station_info: dict[str, Any]) -> str:
+    """Formatiert SMN-CSV-Zeilen als Markdown-Tabelle.
+
+    Die Quelle füllt ihre neuste Zeile nicht immer auf einmal: Am 30.12.2026
+    stand für KLO 12:30 UTC zunächst nur der Niederschlag darin, die übrigen
+    Werte kamen später nach. Fehlt ein Wert dort, gilt der jüngste aus den
+    übergebenen Zeilen, und die Tabelle nennt dessen Zeitstempel. Ohne diese
+    Angabe sähe ein älterer Wert aus wie der aktuelle.
+    """
+    if not rows:
+        return "*Keine Daten verfügbar.*"
+
     lines = [
-        f"**Zeitstempel (UTC):** {timestamp}\n",
+        f"**Zeitstempel (UTC):** {_smn_timestamp(rows[-1])}\n",
         "| Parameter | Wert | Einheit |",
         "|-----------|------|---------|",
     ]
 
+    incomplete = False
     for code, meta in SMN_PARAMS.items():
-        val = latest.get(code)
-        if val and val not in ("-", "", "nan"):
-            lines.append(f"| {meta['name']} | **{val}** | {meta['unit']} |")
+        for row in reversed(rows):
+            val = _smn_value(row, code)
+            if val is None:
+                continue
+            name = meta["name"]
+            if row is not rows[-1]:
+                incomplete = True
+                name = f"{name} (Stand {_smn_timestamp(row)})"
+            lines.append(f"| {name} | **{val}** | {meta['unit']} |")
+            break
+
+    if incomplete:
+        lines.append(
+            "\n*Die neuste Zeile der Quelle ist noch unvollständig. Werte mit «Stand» "
+            "stammen aus einer früheren Messung.*"
+        )
 
     return "\n".join(lines)
 

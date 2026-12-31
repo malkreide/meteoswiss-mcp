@@ -2,27 +2,27 @@
   "namespace": "meteoswiss_mcp",
   "tools": {
     "meteo_stations": {
-      "hash": "sha256:02bae3ceaf0179e1545e6cd8342e85f0a6b9243536ac84b2e3c2f34ce7874825",
+      "hash": "sha256:caf6e0f4bb257c33d36a405862ae775b34f2206e250a2bdd6834ab38aefe8707",
       "title": "SwissMetNet-Stationen auflisten"
     },
     "meteo_current": {
-      "hash": "sha256:e332333a1ce6ccf481d37e3dd4d0ccad2e250c7d741ae361d5d4fd45403f3436",
+      "hash": "sha256:e39b3b87247da3b06ee9083ecaa1df567770ea8a878d9f9a6fe711743c8f9e10",
       "title": "Aktuelle SwissMetNet-Beobachtungen"
     },
     "meteo_forecast": {
-      "hash": "sha256:49c4d57a06ef48aaeff9e3105090874a56ae2d006ef817f9965f49b4d178164f",
+      "hash": "sha256:427c265b9763b212c66d4b837174cf7808887838caf48e0bc7731959d00f92f4",
       "title": "Wetterprognose (MeteoSwiss ICON-Modell)"
     },
     "meteo_school_check": {
-      "hash": "sha256:1444d94b951a18ab6171e344ea36238d315d2f0c0bf7cd14a172a26ee02f075d",
+      "hash": "sha256:8c192b6cb36424a1e00f108320a69637417348cb05177bbf60f5d47ca38c1627",
       "title": "Wettereignung für Schulveranstaltungen prüfen"
     },
     "meteo_climate_normals": {
-      "hash": "sha256:624a68e55556b3bdb68267251740681c847129c85799e28372fb4c57a637040f",
+      "hash": "sha256:0ca6cf29e1f0ed07aa2dce4553fc1eb3820c825db459ae6fc67838a2eac92a75",
       "title": "Klimanormwerte einer SMN-Station"
     },
     "meteo_warnings": {
-      "hash": "sha256:182b71203e5eed3b34e874c22225258cef029a19e690d9f6925fadb374c8228e",
+      "hash": "sha256:86af6fc311b6976ac88653fab1b5a52fa25a85f70579ec1e0e4f9a611c432403",
       "title": "Aktuelle MeteoSwiss-Wetterwarnungen"
     }
   }

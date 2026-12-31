@@ -301,6 +301,63 @@ async def test_meteo_current_end_to_end_markdown():
     assert _latest["pp0qnhs0"] in result  # QNH-Luftdruck wird gerendert
 
 
+class TestIncompleteLatestRow:
+    """Am 30.12.2026 führte KLO 12:30 UTC zunächst nur den Niederschlag.
+
+    `meteo_current` zeigte darum eine Tabelle mit einer einzigen Zeile, ohne
+    Hinweis, dass die übrigen Werte noch fehlten.
+    """
+
+    @staticmethod
+    def _rows(**latest):
+        import csv
+        import io
+
+        rows = list(csv.DictReader(io.StringIO(_SMN_NOW_CSV), delimiter=";"))
+        stamp = rows[-1]["reference_timestamp"]
+        keep = {"station_abbr", "reference_timestamp", "rre150z0"}
+        rows[-1] = {k: (v if k in keep else "") for k, v in rows[-1].items()} | latest
+        return rows, stamp
+
+    @staticmethod
+    def _format(rows):
+        from meteoswiss_mcp.server import _format_smn_rows
+
+        return _format_smn_rows(rows, SMN_STATIONS["KLO"])
+
+    def test_missing_value_comes_from_the_previous_row_with_its_time(self):
+        rows, stamp = self._rows()
+        result = self._format(rows)
+        before = rows[-2]
+        assert (
+            f"| Temperatur 2 m (Stand {before['reference_timestamp']}) "
+            f"| **{before['tre200s0']}** | °C |"
+        ) in result
+        assert f"**Zeitstempel (UTC):** {stamp}" in result
+        assert "unvollständig" in result
+
+    def test_value_in_the_latest_row_wins_and_carries_no_stand(self):
+        rows, _ = self._rows(tre200s0="-3.5")
+        result = self._format(rows)
+        assert "| Temperatur 2 m | **-3.5** | °C |" in result
+        assert "| Niederschlag (10 min) | **" in result
+
+    def test_a_parameter_absent_from_every_row_stays_absent(self):
+        rows, _ = self._rows()
+        for row in rows:
+            row["tre200s0"] = ""
+        assert "Temperatur 2 m" not in self._format(rows)
+
+    def test_a_complete_latest_row_gets_no_note(self):
+        import csv
+        import io
+
+        rows = list(csv.DictReader(io.StringIO(_SMN_NOW_CSV), delimiter=";"))
+        result = self._format(rows)
+        assert "Stand" not in result
+        assert "unvollständig" not in result
+
+
 @pytest.mark.asyncio
 async def test_meteo_current_json_provenance_url():
     """Die Provenance-URL muss auf das Item zeigen, das auch abgerufen wurde."""
