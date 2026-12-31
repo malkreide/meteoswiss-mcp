@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`meteo_current` verschwieg Werte, wenn die Quelle ihre neuste Zeile erst
+  teilweise gefuellt hatte.** Am 30.12.2026 stand fuer KLO 12:30 UTC zunaechst
+  nur der Niederschlag in der CSV. Das Werkzeug zeigte darum eine Tabelle mit
+  einer Zeile und ohne Hinweis auf die Luecke; die Live-Suite wurde daran rot.
+  Im Archiv der Quelle ist dieselbe Zeile inzwischen vollstaendig. Fehlt ein
+  Wert in der neusten Zeile, zeigt die Tabelle jetzt den juengsten der letzten
+  Stunde und nennt dessen Zeitstempel. Die JSON-Ausgabe
+  ist unveraendert, sie fuehrte die sechs Zeilen schon immer einzeln.
+
+### Changed
+
+- **`tool-hashes.json` neu erzeugt, ohne geänderte Tool-Definition.** Ab
+  `mcp` 2.4 fehlen in den Eingabeschemata die automatisch erzeugten
+  `title`-Felder; mit 2.3.0 stimmten die alten Hashes noch. Verglichen über
+  alle 6 Tools: Ohne `title` sind Namen, Beschreibungen und Schemata gleich.
+  Betroffen sind alle Tools. Ein Client, der die Definition samt `title`
+  vergleicht, fragt einmal neu nach einer Freigabe.
+
 ## [0.7.1] - 2026-11-26
 
 Patch-Release. **Die Tools sind unveraendert:** `tool-hashes.json` ist seit
